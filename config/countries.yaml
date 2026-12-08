@@ -1,0 +1,27 @@
+countries:
+  - id: baseline
+    name: Baseline (no proxy)
+    cc: null
+    city: null
+    use_proxy: false
+  - id: us_ca
+    name: United States (California)
+    cc: US
+    city: los_angeles
+    region_check: California
+    use_proxy: true
+  - id: de
+    name: Germany
+    cc: DE
+    city: frankfurt
+    use_proxy: true
+  - id: jp
+    name: Japan
+    cc: JP
+    city: tokyo
+    use_proxy: true
+  - id: br
+    name: Brazil
+    cc: BR
+    city: sao_paulo
+    use_proxy: true

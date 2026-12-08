@@ -1,0 +1,28 @@
+runs_per_case: 3
+concurrency: 3
+delay_seconds: [2, 6]          # random delay between requests
+request_timeout_seconds: 30
+max_pages_fetched_per_run: 5
+max_tool_calls_per_run: 8
+run_timeout_seconds: 300        # whole agent run; exceeded -> status=timeout
+
+agent_model: claude-sonnet-5-5
+# Current Claude models reject temperature/top_p, so the agent is steered with
+# effort instead (low | medium | high | xhigh | max).
+agent_effort: medium
+# If the agent model declines (stop_reason=refusal), let the API retry the same
+# request on a fallback model. Runs where that happened are flagged
+# fallback_used=true. Set false to measure the agent model's refusals on its own.
+agent_refusal_fallback: true
+
+judge_provider: openai          # openai | anthropic
+judge_model: ""                 # fill with a current OpenAI model name
+# Sent to the judge only when not null (many current reasoning models reject it).
+temperature: null
+judge_max_page_chars: 20000     # fetched-page text given to the judge per run
+
+pass_threshold: 0.7             # smoke test fails below this pass rate
+human_review_sample: 0.10
+
+# Any setting can be overridden from the environment: GEO_EVAL_<NAME>,
+# e.g. GEO_EVAL_JUDGE_MODEL=... or GEO_EVAL_RUNS_PER_CASE=1

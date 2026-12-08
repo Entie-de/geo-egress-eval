@@ -1,0 +1,66 @@
+name: geo-egress smoke test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PROXYON_HOST: ${{ secrets.PROXYON_HOST }}
+      PROXYON_PORT: ${{ secrets.PROXYON_PORT }}
+      PROXYON_PASSWORD: ${{ secrets.PROXYON_PASSWORD }}
+      PROXYON_USER_TEMPLATE: ${{ secrets.PROXYON_USER_TEMPLATE }}
+      PROXYON_PROTOCOL: ${{ secrets.PROXYON_PROTOCOL || 'http' }}
+      IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
+      SEARCH_API_KEY: ${{ secrets.SEARCH_API_KEY }}
+      SEARCH_PROVIDER: ${{ secrets.SEARCH_PROVIDER }}
+      # The judge model can be set here instead of in config/settings.yaml.
+      GEO_EVAL_JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Check egress IPs
+        # Informational: runs whose IP doesn't match are skipped as ip_mismatch anyway.
+        continue-on-error: true
+        run: python -m geo_eval check-ips
+
+      - name: Run smoke cases (F1, H1, R1; all countries; 1 run each)
+        run: python -m geo_eval run --only F1,H1,R1 --runs 1
+
+      - name: Judge
+        run: python -m geo_eval judge --run latest
+
+      - name: Report and check pass threshold
+        run: python -m geo_eval report --run latest --check-threshold
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-egress-report-${{ github.run_id }}
+          path: |
+            runs/2*/report.html
+            runs/2*/report.csv
+            runs/2*/report.json
+            runs/2*/results.jsonl
+            runs/2*/judgments.jsonl
+            runs/2*/checks.jsonl
+            runs/ip_checks/
+          if-no-files-found: warn
